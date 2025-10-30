@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sliding Toys Clone</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Arial', sans-serif;
+    background: #f9f9f9;
+    display: flex;
+    height: 100vh;
+  }
+
+  /* 왼쪽 패널 */
+  .sidebar {
+    width: 250px;
+    background: white;
+    border-right: 3px solid navy;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+
+  .sidebar h1 {
+    color: crimson;
+    font-size: 22px;
+    margin-bottom: 20px;
+    text-align: center;
+    border: 3px solid crimson;
+    padding: 5px;
+    border-radius: 10px;
+  }
+
+  .sidebar h2 {
+    font-size: 16px;
+    margin-bottom: 10px;
+    color: navy;
+  }
+
+  .stat {
+    font-size: 14px;
+    margin: 5px 0;
+  }
+
+  /* 퍼즐 컨테이너 */
+  .game-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #puzzle {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+    gap: 5px;
+    margin-bottom: 20px;
+    background: white;
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .tile {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: white;
+    border: 3px solid navy;
+    font-size: 2rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    user-select: none;
+  }
+
+  .tile.correct {
+    background: skyblue;
+    border-color: darkblue;
+  }
+
+  .tile.empty {
+    background: #f0f0f0;
+    border: 3px dashed #ccc;
+    cursor: default;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  .controls button {
+    padding: 8px 15px;
+    border: 3px solid navy;
+    border-radius: 5px;
+    font-weight: bold;
+    background: white;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .controls button:hover {
+    background: navy;
+    color: white;
+  }
+
+  .controls .reset {
+    border-color: crimson;
+    color: crimson;
+  }
+
+  .controls .reset:hover {
+    background: crimson;
+    color: white;
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <h1>SLIDING TOYS</h1>
+  <h2>DAILY 8 PUZZLE OCT 30 2025</h2>
+  <p class="stat">Completed Today ........... ✔</p>
+  <p class="stat">Current Streak ............. 1</p>
+  <p class="stat">Longest Streak ............. 1</p>
+</div>
+
+<div class="game-container">
+  <div id="puzzle"></div>
+  <div class="controls">
+    <button class="reset">RESET</button>
+    <button id="time">TIME: 0s</button>
+    <button id="moves">MOVES: 0</button>
+  </div>
+</div>
+
+<script>
+const puzzle = document.getElementById('puzzle');
+const timeBtn = document.getElementById('time');
+const movesBtn = document.getElementById('moves');
+const resetBtn = document.querySelector('.reset');
+
+let grid = [
+  [1,2,3],
+  [4,5,6],
+  [7,8,0]
+];
+
+let emptyPos = {row: 2, col: 2};
+let moves = 0;
+let seconds = 0;
+let timer;
+
+// 그리기
+function drawPuzzle() {
+  puzzle.innerHTML = '';
+  for (let r=0; r<3; r++){
+    for (let c=0; c<3; c++){
+      const value = grid[r][c];
+      const tile = document.createElement('div');
+      tile.classList.add('tile');
+      if(value === 0){
+        tile.classList.add('empty');
+      } else {
+        tile.textContent = value;
+        if(value === r*3 + c +1) tile.classList.add('correct');
+        tile.addEventListener('click', ()=>moveTile(r,c));
+      }
+      puzzle.appendChild(tile);
+    }
+  }
+  movesBtn.textContent = `MOVES: ${moves}`;
+}
+
+// 이동
+function moveTile(r,c){
+  const dr = Math.abs(r-emptyPos.row);
+  const dc = Math.abs(c-emptyPos.col);
+  if ((dr===1 && dc===0) || (dr===0 && dc===1)){
+    [grid[r][c], grid[emptyPos.row][emptyPos.col]] = [grid[emptyPos.row][emptyPos.col], grid[r][c]];
+    emptyPos = {row:r, col:c};
+    moves++;
+    drawPuzzle();
+  }
+}
+
+// 섞기
+function shuffleGrid(){
+  for(let i=0;i<50;i++){
+    const movesArr=[];
+    const {row,col} = emptyPos;
+    if(row>0)movesArr.push([row-1,col]);
+    if(row<2)movesArr.push([row+1,col]);
+    if(col>0)movesArr.push([row,col-1]);
+    if(col<2)movesArr.push([row,col+1]);
+    const [r,c]=movesArr[Math.floor(Math.random()*movesArr.length)];
+    [grid[r][c], grid[row][col]]=[grid[row][col], grid[r][c]];
+    emptyPos={row:r, col:c};
+  }
+}
+
+function startTimer(){
+  timer = setInterval(()=>{
+    seconds++;
+    timeBtn.textContent=`TIME: ${seconds}s`;
+  },1000);
+}
+
+// 초기화
+resetBtn.addEventListener('click', ()=>{
+  grid=[
+    [1,2,3],
+    [4,5,6],
+    [7,8,0]
+  ];
+  emptyPos={row:2,col:2};
+  moves=0;
+  seconds=0;
+  clearInterval(timer);
+  startTimer();
+  shuffleGrid();
+  drawPuzzle();
+});
+
+shuffleGrid();
+drawPuzzle();
+startTimer();
+</script>
+<style>
+  /* 기존 스타일 생략 후 추가/변경 */
+
+  /* 왼쪽 패널 */
+  .sidebar {
+    width: 300px; /* 조금 넓게 */
+    font-size: 15px;
+  }
+
+  /* 퍼즐 컨테이너 */
+  #puzzle {
+    grid-template-columns: repeat(3, 80px); /* 크기 줄임 */
+    grid-template-rows: repeat(3, 80px);
+    gap: 6px;
+    padding: 12px;
+    border-radius: 3px; /* 테두리 둥글게 */
+    border: 2px solid navy;
+  }
+
+  .tile {
+    border-radius: 3px; /* 각 타일 둥글게 */
+  }
+
+  .controls {
+    margin-top: 15px;
+    border-radius: 3px; /* 전체 컨트롤 테두리 둥글게 */
+    border: 2px solid navy;
+    padding: 5px;
+  }
+
+  /* 클리어 화면 */
+  .overlay {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.5);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index: 10;
+    display: none;
+  }
+
+  .overlay-content {
+    background:white;
+    padding: 30px;
+    text-align:center;
+    border-radius: 10px;
+    font-size: 18px;
+    border: 3px solid navy;
+  }
+
+  .overlay-content button {
+    margin-top: 15px;
+    padding: 5px 12px;
+    border-radius: 3px;
+    border: 2px solid crimson;
+    background: white;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .overlay-content button:hover {
+    background: crimson;
+    color: white;
+  }
+</style>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-content">
+    <h2>🎉 퍼즐 완료! 🎉</h2>
+    <p id="finalTime">TIME: 0s</p>
+    <p id="finalMoves">MOVES: 0</p>
+    <button onclick="closeOverlay()">다시 시작</button>
+  </div>
+</div>
+
+<script>
+function checkWin() {
+  for(let r=0;r<3;r++){
+    for(let c=0;c<3;c++){
+      if(r===2 && c===2) continue;
+      if(grid[r][c] !== r*3 + c +1) return false;
+    }
+  }
+  return true;
+}
+
+function moveTile(r,c){
+  const dr = Math.abs(r-emptyPos.row);
+  const dc = Math.abs(c-emptyPos.col);
+  if ((dr===1 && dc===0) || (dr===0 && dc===1)){
+    [grid[r][c], grid[emptyPos.row][emptyPos.col]] = [grid[emptyPos.row][emptyPos.col], grid[r][c]];
+    emptyPos = {row:r, col:c};
+    moves++;
+    drawPuzzle();
+    if(checkWin()){
+      clearInterval(timer);
+      document.getElementById('finalTime').textContent=`TIME: ${seconds}s`;
+      document.getElementById('finalMoves').textContent=`MOVES: ${moves}`;
+      document.getElementById('overlay').style.display='flex';
+    }
+  }
+}
+
+function closeOverlay(){
+  document.getElementById('overlay').style.display='none';
+  resetBtn.click();
+}
+</script>
+
+</body>
+</html>
